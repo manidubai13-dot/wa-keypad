@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WhatsApp link</title>
+<style>body{font:16px Arial,sans-serif;margin:0;padding:10px;background:#E9F0EC;color:#111}a{color:#075E54;font-weight:bold}.b{background:#fff;border:1px solid #999;padding:8px;margin:8px 0}</style>
+</head><body>
+<h3>WhatsApp Keypad</h3>
+<div class="b" id="m">Finding your link...</div>
+<div id="r"></div>
+<noscript><div class="b">This page needs scripts to find your link. Open the link printed in Termux (menu 5) instead.</div></noscript>
+<script>
+(function () {
+  var m = document.getElementById("m"), r = document.getElementById("r");
+  var topic = (location.hash || "").replace("#", "");
+  function retry() { r.innerHTML = '<a href="javascript:location.reload()">Try again</a>'; }
+  if (!/^[a-z0-9]{12,40}$/.test(topic)) { m.innerHTML = "This page needs your own permanent link, which ends with # and your code. Use the PERMANENT LINK printed in Termux (menu 5)."; return; }
+  var x = new XMLHttpRequest();
+  x.open("GET", "https://ntfy.sh/" + topic + "/json?poll=1&since=12h");
+  x.timeout = 20000;
+  x.onload = function () {
+    var url = "", lines = (x.responseText || "").split("\n");
+    for (var i = 0; i < lines.length; i++) {
+      try { var o = JSON.parse(lines[i]); if (o.event === "message" && /^https:\/\/[A-Za-z0-9.-]+(\/[^\s]*)?$/.test(o.message || "")) url = o.message; } catch (e) {}
+    }
+    if (!url) { m.innerHTML = "No link found. The Android phone may be off, offline, or Termux was stopped. Start it (Termux, menu 1), wait 2 minutes, then try again."; retry(); return; }
+    m.innerHTML = 'Opening <b>' + url.replace(/^https:\/\//, "").replace(/</g, "") + '</b> ...';
+    r.innerHTML = '<a href="' + url + '">Tap here if it does not open</a>';
+    setTimeout(function () { location.replace(url); }, 400);
+  };
+  x.onerror = x.ontimeout = function () { m.innerHTML = "Could not reach the link service. Check this phone's internet."; retry(); };
+  x.send();
+})();
+</script>
+</body></html>
